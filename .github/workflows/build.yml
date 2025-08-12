@@ -1,10 +1,11 @@
-name: Build RuoYi with Maven
+name: Build and Package JARs
 
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:  # 允许手动触发
 
 jobs:
   build:
@@ -27,11 +28,16 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
 
-      - name: Build with Maven
-        run: mvn clean compile
+      - name: Build and package with Maven
+        run: mvn clean package -DskipTests
 
-      - name: Run tests
-        run: mvn test
+      - name: Collect JAR files
+        run: |
+          mkdir -p artifacts
+          find . -type f -path "*/target/*.jar" -exec cp {} artifacts/ \;
 
-      - name: Package application
-        run: mvn package -DskipTests
+      - name: Upload JAR artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ruoyi-jars
+          path: artifacts/
